@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const passport = require("passport");
+const { requireUser, requireOwner } = require("../../middleware/auth");
 const Comment = require("../../models/Comment");
 const validateCommentInput = require("../../validation/comments")
 
@@ -45,15 +45,17 @@ router.get('/:id', (req, res) => {
       if (comment) {
         return res.json(comment)
       } else {
-        return res.json({ error: "The Comment was not found" }).status(404)
+        return res.status(404).json({ error: "The Comment was not found" })
       }
     })
     .catch(() => res.status(404).json({ error: "The Comment was not found" }))
 })
 
 router.post("/",
-  passport.authenticate("jwt", { session: false }),
+  requireUser,
   (req, res) => {
+    // The author is whoever is signed in, not whoever the request says.
+    req.body.user_id = req.user.id;
     const { isValid, errors } = validateCommentInput(req.body);
 
     if (!isValid) {
@@ -69,14 +71,18 @@ router.post("/",
 
     newComment
       .save()
-      .then(comment => res.json(comment));
+      .then(comment => res.json(comment))
+      .catch(() => res.status(400).json({ error: "Could not save the comment" }));
   }
 );
 
 
 router.patch("/:id",
-  passport.authenticate("jwt", { session: false }),
+  requireUser,
+  requireOwner(Comment, "user_id"),
   (req, res) => {
+    req.body.user_id = req.user.id;
+    req.body.crawl_id = String(req.doc.crawl_id);
     const { isValid, errors } = validateCommentInput(req.body);
 
     if (!isValid) {
@@ -84,28 +90,20 @@ router.patch("/:id",
     }
 
 
-    const filter = { _id: req.params.id };
-    const update = {
-      user_id: req.body.user_id,
-      body: req.body.body,
-      crawl_id: req.body.crawl_id,
-      venue_id: req.body.venue_id,
-    };
-
-    Comment.findOneAndUpdate(filter, update, { new: true })
-      .then(comment => res.json(comment).status(200))
-      .catch(() => res.json({ error: "Comment not found" }).status(404))
+    req.doc.body = req.body.body;
+    req.doc.save()
+      .then(comment => res.json(comment))
+      .catch(() => res.status(400).json({ error: "Could not save the comment" }));
   });
 
 // Delete route for comment
-router.delete('/:id', (req, res) => {
-
-  const commentFilter = { _id: req.params.id };
-  // deletes Crawl
-  Comment.findOneAndRemove(commentFilter)
-    .then(comment => res.status(200).json(comment))
-    .catch(() => res.status(404).json({ error: "Comment not found" })
-    )
-});
+router.delete('/:id',
+  requireUser,
+  requireOwner(Comment, "user_id"),
+  (req, res) => {
+    req.doc.remove()
+      .then(comment => res.json(comment))
+      .catch(() => res.status(500).json({ error: "Could not delete the comment" }));
+  });
 
 module.exports = router;

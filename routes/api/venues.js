@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const validateVenueInput = require('../../validation/venues');
 const Venue = require('../../models/Venue');
-const passport = require("passport");
+const { requireUser, requireOwner } = require("../../middleware/auth");
 
 router.get("/test", (req, res) => res.json({ msg: "This is the venues route" }));
 
@@ -17,7 +17,7 @@ router.get('/users/:user_id', (req, res) => {
   const filter = { creator_id: req.params.user_id }
   Venue.find(filter)
     .then(venue => res.json(venue))
-    .catch(err => res.json(err).status(404))
+    .catch(() => res.status(404).json({ error: "No venues found" }))
 });
 
 // Route to retrieve individual venues
@@ -30,7 +30,7 @@ router.get('/:id', (req, res) => {
       if (venue) {
         return res.json(venue)
       } else {
-        return res.json({ error: "Venue not found" }).status(404)
+        return res.status(404).json({ error: "Venue not found" })
       }
     })
     .catch(() => res.status(404).json({ error: "Venue not found" }))
@@ -38,7 +38,7 @@ router.get('/:id', (req, res) => {
 
 //Create a venue
 router.post('/', 
-  passport.authenticate("jwt", { session: false }),
+  requireUser,
 (req, res) => {
   // validates venue information
   const { errors, isValid } = validateVenueInput(req.body);
@@ -47,7 +47,8 @@ router.post('/',
     return res.status(400).json(errors);
   }
 
-  const creator_id = req.body.creator_id;
+  // The creator is whoever is signed in, not whoever the request says.
+  const creator_id = req.user.id;
   const name = req.body.name;
   const description = req.body.description;
   const cost = req.body.cost;
@@ -71,13 +72,14 @@ router.post('/',
   });
 
   newVenue.save()
-    .then(crawl => res.json(crawl).status(200))
-    .catch(err => res.json(err).status(404))
+    .then(venue => res.json(venue))
+    .catch(() => res.status(400).json({ error: "Could not save the venue" }))
 });
 
 // Updates Venue -- 
 router.patch('/:id',
-passport.authenticate("jwt", { session: false }),
+  requireUser,
+  requireOwner(Venue, "creator_id"),
 (req, res) => {
 
   // validates updates
@@ -87,7 +89,6 @@ passport.authenticate("jwt", { session: false }),
     return res.status(400).json(errors);
   }
 
-  const creator_id = req.body.creator_id;
   const name = req.body.name;
   const description = req.body.description;
   const cost = req.body.cost;
@@ -98,9 +99,7 @@ passport.authenticate("jwt", { session: false }),
   const website = req.body.website;
 
 
-  const filter = { _id: req.params.id };
   const update = {
-    creator_id,
     name,
     description,
     cost,
@@ -111,22 +110,20 @@ passport.authenticate("jwt", { session: false }),
     website
   };
 
-  Venue.findOneAndUpdate(filter, update, { new: true })
-    .then(venue => res.json(venue).status(200))
-    .catch(() => res.json({ error: "Venue not found" }).status(404))
+  Venue.findByIdAndUpdate(req.params.id, update, { new: true })
+    .then(venue => res.json(venue))
+    .catch(() => res.status(400).json({ error: "Could not save the venue" }))
 });
 
 // Delete route for venue
 router.delete('/:id',
-passport.authenticate("jwt", { session: false }),
+  requireUser,
+  requireOwner(Venue, "creator_id"),
 (req, res) => {
 
-  const venueFilter = { _id: req.params.id };
-  // deletes Crawl
-  Venue.findOneAndRemove(venueFilter)
-    .then(venue => res.status(200).json(venue))
-    .catch(() => res.status(404).json({ error: "Venue not found" })
-    )
+  req.doc.remove()
+    .then(venue => res.json(venue))
+    .catch(() => res.status(500).json({ error: "Could not delete the venue" }));
 });
 
 module.exports = router;

@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const passport = require("passport");
+const { requireUser, requireOwner } = require("../../middleware/auth");
 const Vote = require("../../models/Vote");
 const validateVoteInput = require("../../validation/votes")
 
@@ -36,15 +36,16 @@ router.get('/:id', (req, res) => {
       if (vote) {
         return res.json(vote)
       } else {
-        return res.json({ error: "The Vote was not found" }).status(404)
+        return res.status(404).json({ error: "The Vote was not found" })
       }
     })
     .catch(() => res.status(404).json({ error: "The Vote was not found" }))
 })
 
 router.post("/",
-  passport.authenticate("jwt", { session: false }),
+  requireUser,
   (req, res) => {
+    req.body.user_id = req.user.id;
     const { isValid, errors } = validateVoteInput(req.body);
 
     if (!isValid) {
@@ -59,14 +60,17 @@ router.post("/",
 
     newVote
       .save()
-      .then(vote => res.json(vote));
+      .then(vote => res.json(vote))
+      .catch(() => res.status(400).json({ error: "Could not save the vote" }));
   }
 );
 
 
 router.patch("/:id",
-  passport.authenticate("jwt", { session: false }),
+  requireUser,
+  requireOwner(Vote, "user_id"),
   (req, res) => {
+    req.body.user_id = req.user.id;
     const { isValid, errors } = validateVoteInput(req.body);
 
     if (!isValid) {
@@ -74,27 +78,21 @@ router.patch("/:id",
     }
 
 
-    const filter = { _id: req.params.id };
-    const update = {
-      user_id: req.body.user_id,
-      voted: req.body.voted,
-      crawl_id: req.body.crawl_id,
-    };
-
-    Vote.findOneAndUpdate(filter, update, { new: true })
-      .then(vote => res.json(vote).status(200))
-      .catch(() => res.json({ error: "Vote not found" }).status(404))
+    req.doc.voted = req.body.voted;
+    req.doc.crawl_id = req.body.crawl_id;
+    req.doc.save()
+      .then(vote => res.json(vote))
+      .catch(() => res.status(400).json({ error: "Could not save the vote" }));
   });
 
-// Delete route for comment
-router.delete('/:id', (req, res) => {
-
-  const voteFilter = { _id: req.params.id };
-  // deletes Crawl
-  Vote.findOneAndRemove(voteFilter)
-    .then(vote => res.status(200).json(vote))
-    .catch(() => res.status(404).json({ error: "Vote not found" })
-    )
-});
+// Delete route for vote
+router.delete('/:id',
+  requireUser,
+  requireOwner(Vote, "user_id"),
+  (req, res) => {
+    req.doc.remove()
+      .then(vote => res.json(vote))
+      .catch(() => res.status(500).json({ error: "Could not delete the vote" }));
+  });
 
 module.exports = router;

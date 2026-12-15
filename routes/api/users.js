@@ -4,19 +4,25 @@ const express = require("express");
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const User = require('../../models/User');
-const passport = require('passport');
+const { requireUser } = require('../../middleware/auth');
 const validateRegisterInput = require('../../validation/register');
 const validateLoginInput = require('../../validation/login');
+const validateProfileInput = require('../../validation/profile');
+
+// What anyone may see about a user. Emails and passwords stay private.
+const PUBLIC_FIELDS = 'username profileImage createdAt';
 
 router.get("/test", (req, res) => res.json({ msg: "This is the users route" }));
 
 
 router.get('/', (req, res) => {
-  User.find().then(users => res.json(users))
+  User.find().select(PUBLIC_FIELDS)
+    .then(users => res.json(users))
+    .catch(() => res.status(500).json({ error: 'Could not load users' }))
 });
 
 
-router.get('/current', passport.authenticate('jwt', {session: false}), (req, res) => {
+router.get('/current', requireUser, (req, res) => {
     res.json({
       id: req.user.id,
       username: req.user.username,
@@ -27,15 +33,12 @@ router.get('/current', passport.authenticate('jwt', {session: false}), (req, res
   });
 
 router.get('/:id', (req, res) => {
-  // filters by question id
-  const filter = { _id: req.params.id };
-
-  User.findOne(filter)
+  User.findById(req.params.id).select(PUBLIC_FIELDS)
     .then(user => {
       if (user) {
         return res.json(user)
       } else {
-        return res.json({ error: "User not found" }).status(404)
+        return res.status(404).json({ error: "User not found" })
       }
     })
     .catch(() => res.status(404).json({ error: "User not found" }))
@@ -86,35 +89,22 @@ router.post("/register", (req, res) => {
     });
   });
 
-router.patch('/:id',
-  (req, res) => {
+// Users can change their own username and photo. Nobody can change anyone else's.
+router.patch('/:id', requireUser, (req, res) => {
+  if (req.params.id !== req.user.id) {
+    return res.status(403).json({ error: 'You can only change your own profile' });
+  }
 
-    // validates updates
-    // const { errors, isValid } = validateRegisterInput(req.body);
+  const { errors, isValid, changes } = validateProfileInput(req.body);
 
-    // if (!isValid) {
-    //   return res.status(400).json(errors);
-    // }
+  if (!isValid) {
+    return res.status(400).json(errors);
+  }
 
-    const username = req.body.username;
-    const email = req.body.email;
-    const password = req.body.password;
-    const profileImage = req.body.profileImage;
-    
-
-
-    const filter = { _id: req.params.id };
-    const update = {
-      username,
-      email,
-      password,
-      profileImage
-    };
-
-    User.findOneAndUpdate(filter, update, { new: true })
-      .then(user => res.json(user).status(200))
-      .catch(() => res.json({ error: "User not found" }).status(404))
-  });
+  User.findByIdAndUpdate(req.user.id, changes, { new: true })
+    .then(user => res.json(user))
+    .catch(() => res.status(500).json({ error: 'Could not save your profile' }));
+});
 
   router.post("/login", (req, res) => {
     const { errors, isValid } = validateLoginInput(req.body);
@@ -126,7 +116,7 @@ router.patch('/:id',
     const email = req.body.email;
     const password = req.body.password;
   
-    User.findOne({ email }).then(user => {
+    User.findOne({ email }).select('+password').then(user => {
       if (!user) {
         errors.email = "This email does not have an account assoicated with it";
         return res.status(400).json(errors);

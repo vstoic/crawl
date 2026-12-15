@@ -12,7 +12,9 @@ const UserSchema = new Schema({
     },
     password: {
       type: String,
-      required: true
+      required: true,
+      // Never sent by accident. Login asks for it with .select('+password').
+      select: false
     },
     profileImage: {
       type: String,

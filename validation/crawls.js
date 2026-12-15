@@ -51,7 +51,7 @@ module.exports = function validateCrawlInput(data) {
   }
 
 
-  if (data.venues.length < 1) {
+  if (!Array.isArray(data.venues) || data.venues.length < 1) {
       errors.venues = 'Venues is required'
   }
   
