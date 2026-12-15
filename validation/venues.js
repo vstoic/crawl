@@ -6,37 +6,27 @@ module.exports = function validateVenueInput(data) {
 
   data.name = validText(data.name) ? data.name : '';
   if (Validator.isEmpty(data.name)) {
-    errors.name = 'Name is required for Venue';
+    errors.name = 'Name is required';
   }
 
   data.cost = validText(data.cost) ? data.cost : '';
   if (Validator.isEmpty(data.cost)) {
-    errors.cost = 'Cost is required for the Venue';
+    errors.cost = 'Cost is required';
   }
 
   data.address = validText(data.address) ? data.address : '';
   if (Validator.isEmpty(data.address)) {
-    errors.address = 'Address is required for Venue';
+    errors.address = 'Address is required';
   }
   
-  if (!data.latitude) {
-    errors.latitude = 'Latitude is required'
-  }
-  
-  if (data.latitude && data.latitude.toString().length !== 8) {
-    errors.latitude = 'Latitude has to be 7 digits example: "40.72228"'
+  const latitude = Number(data.latitude);
+  if (!latitude || Math.abs(latitude) > 90) {
+    errors.latitude = 'A map location is required';
   }
 
-
-  if (!data.longitude) {
-    errors.longitude = 'Longitude is required'
-  }
-
-  if (data.longitude < 0) {
-    let longitude = data.longitude * -1.0;
-    if (longitude.toString().length !== 8) {
-      errors.longitude = 'Longitude has to be 7 digits example: "-73.98742"'
-    }
+  const longitude = Number(data.longitude);
+  if (!longitude || Math.abs(longitude) > 180) {
+    errors.longitude = 'A map location is required';
   }
 
   return {

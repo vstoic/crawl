@@ -1,66 +1,47 @@
-# [Crawl](https://socialcrawl.herokuapp.com/#/) Heroku Live Link
-## Background 
+# Crawl
 
-Introducing "[Crawl](https://socialcrawl.herokuapp.com)", the ultimate app for anyone who loves exploring new places and trying different cuisines! With Crawl, you can easily create a custom itinerary of venues for yourself and your friends to follow.
+Plan your next outing, stop by stop. Find food, bar and city crawls other people have mapped out, or string together your own favorite places.
 
-To get started, simply create a "crawl," and start adding venues to it. You can create or choose from a wide range of restaurants, cafes, bars, and other hotspots in your area, and organize them in the order you want to visit them. You can also add descriptions, photos, and other details to each venue, so that your friends know what to expect.
+**[Open Crawl](https://crawl-w52w.onrender.com)** (the first visit can take up to a minute while the server wakes up)
 
-Once you've created your crawl, you can share it with your friends. They can then view your itinerary, and even map it out. The crawls with the most votes will be featured on the main page, so that other users can discover and try them out for themselves. In addition to creating your own crawls, you can also browse other users' crawls to get inspiration for your next adventure.
+![The Crawl home page, with a map of the top-voted crawl](docs/home.jpg)
 
-With Crawl Creator, the possibilities are endless! Whether you're a foodie, a bar hopper, or just love exploring new places, this app is the perfect tool for planning your next adventure. So why wait? Try Crawl today, and start exploring your city like never before!
+## What you can do
 
-## Demo
-![](https://media.giphy.com/media/SM1kjjui4VTOESPbMn/giphy.gif)
+* Browse crawls by category, or search by name, place or area
+* See every stop in order on a map
+* Vote for crawls and leave comments
+* Make your own crawl: pick venues, put them in order, and watch the route appear
+* Add venues with a photo, website and address
+* Look around without signing up, using the demo account
 
-## Technologies Used
-  * MERN STACK
-  * Javascript
-  * CSS 3
-  * HTML 5
-  * MongoDb
-  * Express.Js
-  * Axios
-  * React
-  * Redux
-  * Node.Js
-  * NPM/Webpack/Babel
-  * Cloudinary Upload API
-  * Google Maps API
-  * Heroku
-  * Render
+| A crawl | Making a crawl | On a phone |
+| --- | --- | --- |
+| ![A crawl page](docs/crawl.jpg) | ![The new crawl form](docs/form.jpg) | ![Crawl on a phone](docs/phone.jpg) |
 
+## Built with
 
-## Functionality and Features
+MongoDB, Express, React, Redux and Node. Maps and address search come from [OpenStreetMap](https://www.openstreetmap.org/copyright) through Leaflet. Photos are stored on Cloudinary.
 
-### User Auth 
-![](https://media.giphy.com/media/Ay8z5ihXSyQetr41DM/giphy.gif)
+## Run it yourself
 
-User authentication: login, logout, signup, and errors
+You need Node 18 or newer and a MongoDB database.
 
+1. Run `npm install`, then `npm install --prefix frontend`
+2. Create `config/keys_dev.js`:
 
-### Crawls
-![](https://media.giphy.com/media/ApdjfRYf2qduEzQZk0/giphy.gif)
+   ```js
+   module.exports = {
+     mongoURI: "your MongoDB address",
+     secretOrKey: "any long random text"
+   };
+   ```
+3. Run `npm run dev` and open http://localhost:3000
 
-Users can create edit and delete crawls 
+## Tests
 
-### Venues
-![](https://media.giphy.com/media/4TU5UUO0gKDZcf4SlH/giphy.gif)
+`npm test` starts the API on a throwaway database and checks who can see and change what. The first run downloads MongoDB.
 
-Users can create and edit venues
+## Made by
 
-
-### Profiles
-![](https://media.giphy.com/media/p3mKY6HvZ2yqOCTHTT/giphy.gif)
-
-Users can upload profile pictures and view their crawls on their profile
-
-
-### Comments
-![](https://media.giphy.com/media/eFb1EjqpbkFm64O3YX/giphy.gif)
-
-Users can comment on crawls, with ability to edit and delete the comment.
-
-### Votes
-![](https://media.giphy.com/media/2M2vGcOGXmlVJgirud/giphy.gif)
-
-Users can vote and unvote on crawls
+[Mohammad Rizwan](https://github.com/mrizwan83), [Victor Cheng](https://github.com/vstoic), [Tara Oliver](https://github.com/Tara-Oliver) and [Tom Léger](https://github.com/legertom)
